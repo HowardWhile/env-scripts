@@ -12,7 +12,7 @@
 
 ## 為什麼使用它？
 
-- **少做重複設定**：以單一腳本完成 RTW、tmux、Git diff 與 GNOME Dock 常用配置。
+- **少做重複設定**：以單一腳本完成 RTW、tmux、`lazy-stage` Agent Skill 與 GNOME Dock 常用配置。
 - **了解會改什麼**：每個流程說明安裝的套件、修改的位置與可能覆寫的設定檔。
 - **能回復設定**：RTW 提供互動式移除腳本；會修改現有檔案的流程會在章節中明確標示。
 
@@ -21,7 +21,7 @@
 | 目標 | 使用腳本 | 完成後得到什麼 |
 | --- | --- | --- |
 | 建立 ROS 2 團隊工作環境 | [安裝 RosTeamWorkspace](#安裝-rosteamworkspace-rtw) | RTW shell workflow 與 ROS workspace 指令 |
-| 快速分享 Git 變更 | [設定 `_diff`](#設定-git-diff-剪貼簿快捷鍵) | 彩色 diff 顯示與純文字剪貼簿內容 |
+| 自動 stage 並產生 commit 訊息 | [安裝 `lazy-stage` Agent Skill](#安裝-lazy-stage-agent-skill) | 在 Agent 中用 `/lazy-stage` 完成 stage 與 commit 訊息產生（不自動 commit） |
 | 建立 tmux 開發環境 | [設定 tmux](#設定-tmux) | 常用 pane/window 快捷鍵與滑鼠支援 |
 | 在 GNOME Dock 放上顯示桌面按鈕 | [安裝顯示桌面啟動器](#安裝顯示桌面啟動器) | 一鍵切換顯示桌面 |
 
@@ -98,27 +98,24 @@ cb
 wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/uninstall_ros_team_workspace.sh | bash
 ```
 
-## 設定 Git diff 剪貼簿快捷鍵
+## 安裝 `lazy-stage` Agent Skill
 
-建立 `_diff` shell function，讓你在 Git repository 內一次完成以下工作：
+透過 [HowardWhile/skills](https://github.com/HowardWhile/skills) 安裝 `lazy-stage` [Agent Skill](https://github.com/vercel-labs/skills)，取代原本手動複製 diff 的流程，讓 AI coding agent 直接協助：
 
-- 將包含未追蹤檔案的差異顯示在 terminal。
-- 將不含 ANSI 色碼的純文字 diff 複製到剪貼簿，方便貼到 Slack、Discord 或 GitHub Issue。
+- 自動 stage 目前的變更。
+- 以你熟悉的語言產生合適的 commit 訊息（不會自動執行 commit）。
 
-腳本會在缺少時安裝 `xclip`，並寫入 `~/.bashrc`。若已偵測到 `_diff` 設定，會先詢問是否覆寫。
-
-```bash
-wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/setup_git_diff.sh | bash
-source ~/.bashrc
-```
-
-在任一 Git repository 中執行：
+腳本會先檢查 `npx`（若使用 `nvm` 會自動載入），在缺少時透過 `apt` 安裝 `nodejs` 與 `npm`，接著執行 `npx skills add HowardWhile/skills --skill lazy-stage -g -y` 免互動全域安裝。
 
 ```bash
-_diff
+wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/install_lazy_stage.sh | bash
 ```
 
-![執行 _diff 後的 terminal 畫面](./pic/README/image-20260613004325597.png)
+安裝完成後，在支援 Agent Skills 的工具中直接呼叫：
+
+```text
+/lazy-stage
+```
 
 ## 設定 tmux
 
