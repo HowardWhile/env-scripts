@@ -3,7 +3,8 @@
 # =================================================================
 # Description: Install or uninstall GNOME Shell Extension "Vitals" on Ubuntu
 # Usage:
-#   ./install_vitals.sh                    Install Vitals
+#   ./install_vitals.sh                    Install Vitals (immediate via GNOME dialog if desktop session available)
+#   ./install_vitals.sh -y                 Install Vitals headless via zip (no GUI dialog)
 #   ./install_vitals.sh --uninstall        Uninstall Vitals (interactive)
 #   ./install_vitals.sh --uninstall -y     Uninstall Vitals (non-interactive)
 # Target OS: Ubuntu Desktop (GNOME Shell)
@@ -34,7 +35,7 @@ Usage: $(basename "$0") [OPTIONS]
 
 Options:
   --uninstall    Uninstall Vitals extension (with optional settings/packages cleanup)
-  -y, --yes      Skip confirmation prompts (used with --uninstall)
+  -y, --yes      Non-interactive mode (zip install without GUI dialog; skip prompts on --uninstall)
   -h, --help     Show this help message
 EOF
 }
@@ -147,6 +148,77 @@ if url:
     return 1
 }
 
+try_dbus_install() {
+    if [[ "$ASSUME_YES" == "true" ]]; then
+        return 1
+    fi
+
+    if ! command -v gdbus > /dev/null 2>&1; then
+        return 1
+    fi
+
+    if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        return 1
+    fi
+
+    if ! gdbus introspect --session \
+        --dest org.gnome.Shell.Extensions \
+        --object-path /org/gnome/Shell/Extensions > /dev/null 2>&1; then
+        return 1
+    fi
+
+    echo " [*] Requesting GNOME Shell to install $EXTENSION_UUID..."
+    echo " [*] Please click 'Install' in the GNOME confirmation dialog."
+
+    local result
+    result="$(gdbus call --session \
+        --dest org.gnome.Shell.Extensions \
+        --object-path /org/gnome/Shell/Extensions \
+        --method org.gnome.Shell.Extensions.InstallRemoteExtension \
+        "$EXTENSION_UUID" 2>/dev/null || true)"
+
+    if [[ "$result" == *"'successful'"* ]]; then
+        gnome-extensions enable "$EXTENSION_UUID" > /dev/null 2>&1 || true
+        return 0
+    elif [[ "$result" == *"'cancelled'"* ]]; then
+        echo " [!] Installation cancelled in GNOME dialog."
+        exit 1
+    fi
+
+    echo " [!] GNOME Shell D-Bus install unavailable ($result). Falling back to CLI zip install..."
+    return 1
+}
+
+install_from_zip() {
+    if ! command -v python3 > /dev/null 2>&1; then
+        echo " [x] Error: python3 not found." >&2
+        exit 1
+    fi
+
+    local shell_version download_info download_path ext_version download_url zip_file
+    shell_version="$(gnome-shell --version | awk '{print $3}')"
+    echo " [*] Detected GNOME Shell version: $shell_version"
+
+    download_info="$(resolve_download_info "$shell_version" || true)"
+    if [ -z "$download_info" ]; then
+        echo " [x] Error: Could not find a compatible Vitals build for GNOME Shell $shell_version." >&2
+        exit 1
+    fi
+
+    download_path="$(printf '%s' "$download_info" | cut -f1)"
+    ext_version="$(printf '%s' "$download_info" | cut -f2)"
+    download_url="${EXTENSIONS_API}${download_path}"
+
+    TMP_DIR="$(mktemp -d)"
+    zip_file="${TMP_DIR}/${EXTENSION_UUID}.zip"
+
+    echo " [*] Downloading Vitals (version ${ext_version:-latest})..."
+    download_file "$download_url" "$zip_file"
+
+    echo " [*] Installing extension via gnome-extensions..."
+    gnome-extensions install --force "$zip_file"
+}
+
 do_install() {
     echo "========================================================"
     echo "          GNOME Vitals Extension one-click setup        "
@@ -172,42 +244,20 @@ do_install() {
         exit 1
     fi
 
-    if ! command -v python3 > /dev/null 2>&1; then
-        echo " [x] Error: python3 not found." >&2
-        exit 1
-    fi
-
     install_dependencies
 
-    local shell_version download_info download_path ext_version download_url zip_file
-    shell_version="$(gnome-shell --version | awk '{print $3}')"
-    echo " [*] Detected GNOME Shell version: $shell_version"
-
-    download_info="$(resolve_download_info "$shell_version" || true)"
-    if [ -z "$download_info" ]; then
-        echo " [x] Error: Could not find a compatible Vitals build for GNOME Shell $shell_version." >&2
-        exit 1
-    fi
-
-    download_path="$(printf '%s' "$download_info" | cut -f1)"
-    ext_version="$(printf '%s' "$download_info" | cut -f2)"
-    download_url="${EXTENSIONS_API}${download_path}"
-
-    TMP_DIR="$(mktemp -d)"
-    zip_file="${TMP_DIR}/${EXTENSION_UUID}.zip"
-
-    echo " [*] Downloading Vitals (version ${ext_version:-latest})..."
-    download_file "$download_url" "$zip_file"
-
-    echo " [*] Installing extension via gnome-extensions..."
-    gnome-extensions install --force "$zip_file"
-
     local enabled=false
-    if gnome-extensions enable "$EXTENSION_UUID" > /dev/null 2>&1; then
+    if try_dbus_install; then
         enabled=true
-        echo " [*] Enabled $EXTENSION_UUID."
+        echo " [*] Installed and enabled $EXTENSION_UUID via GNOME Shell (active immediately)."
     else
-        echo " [!] Extension installed, but could not be enabled immediately (a GNOME Shell reload is required)."
+        install_from_zip
+        if gnome-extensions enable "$EXTENSION_UUID" > /dev/null 2>&1; then
+            enabled=true
+            echo " [*] Enabled $EXTENSION_UUID."
+        else
+            echo " [!] Extension installed, but could not be enabled immediately (a GNOME Shell reload is required)."
+        fi
     fi
 
     echo -e "\n\033[0;32m [✔] Success! Vitals installation finished.\033[0m"
@@ -225,8 +275,7 @@ do_install() {
         echo " 2. Enable Vitals:"
         echo -e "    \033[1;36mgnome-extensions enable $EXTENSION_UUID\033[0m"
     else
-        echo " Vitals is enabled and ready in your top bar."
-        echo " If it does not appear immediately, log out and log back in."
+        echo " Vitals is enabled and active in your top bar."
     fi
     echo ""
     echo " Optional: If temperature/fan sensors are missing, run:"

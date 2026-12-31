@@ -20,7 +20,7 @@
 | **2** | [`lazy-stage` Agent Skill](#2-lazy-stage-agent-skill) | AI 輔助 Git stage 與 commit 訊息 | 全域安裝 `/lazy-stage`（不自動 commit） |
 | **3** | [tmux 開發環境](#3-tmux-開發環境) | 終端多工配置 | `Ctrl+a` prefix、滑鼠支援、快速切格 |
 | **4** | [GNOME 顯示桌面啟動器](#4-gnome-顯示桌面啟動器) | Dock 顯示桌面按鈕 | 一鍵切換顯示／還原桌面 |
-| **5** | [GNOME Vitals 系統監控](#5-gnome-vitals-系統監控) | 頂部列系統狀態監控 | 顯示溫度、CPU、記憶體、網路與磁碟狀態、支援 `--uninstall` |
+| **5** | [GNOME Vitals 抬頭顯示](#5-gnome-vitals-抬頭顯示) | 頂部列系統狀態抬頭顯示 | 顯示溫度、CPU、記憶體、網路與磁碟狀態、支援 `--uninstall` |
 
 <details>
 <summary>先 clone 檢查再執行（取代 <code>wget | bash</code>）</summary>
@@ -114,15 +114,15 @@ wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/d
 
 ---
 
-### 5. GNOME Vitals 系統監控
+### 5. GNOME Vitals 抬頭顯示
 
-安裝 `gir1.2-gtop-2.0`、`lm-sensors` 與 `gnome-shell-extension-manager`，自動偵測目前 GNOME Shell 版本，從 [GNOME Extensions](https://extensions.gnome.org/extension/1460/vitals/) 下載對應的 [Vitals](https://github.com/corecoding/Vitals)（`Vitals@CoreCoding.com`）並安裝啟用。
+安裝 `gir1.2-gtop-2.0`、`lm-sensors` 與 `gnome-shell-extension-manager`，並安裝啟用 [Vitals](https://github.com/corecoding/Vitals)（`Vitals@CoreCoding.com`）：桌面環境下優先呼叫 GNOME 原生安裝對話框（點一下即刻生效、免登出）；無桌面或加 `-y` 時改從 [GNOME Extensions](https://extensions.gnome.org/extension/1460/vitals/) 下載對應版本 zip 安裝。
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/install_vitals.sh | bash
 ```
 
-- **首次安裝生效**：Wayland 需登出再登入（X11 可按 `Alt+F2` → 輸入 `r` → `Enter`），再執行 `gnome-extensions enable Vitals@CoreCoding.com`。
+- **純 CLI 安裝（無桌面／加 `-y`）**：Wayland 首次安裝需登出再登入（X11 可按 `Alt+F2` → 輸入 `r` → `Enter`），再執行 `gnome-extensions enable Vitals@CoreCoding.com`。
 - **偵測硬體感測器（選用）**：若未顯示溫度或風扇轉速，可執行 `sudo sensors-detect --auto`。
 
 **移除 Vitals**（移除擴充套件，並互動確認是否重設 dconf 設定與移除相依套件；加 `-y` 可免互動）：
