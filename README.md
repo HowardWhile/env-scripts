@@ -116,20 +116,24 @@ wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/d
 
 ### 5. GNOME Vitals 抬頭顯示
 
-安裝 `gir1.2-gtop-2.0`、`lm-sensors` 與 `gnome-shell-extension-manager`，並安裝啟用 [Vitals](https://github.com/corecoding/Vitals)（`Vitals@CoreCoding.com`）：桌面環境下優先呼叫 GNOME 原生安裝對話框（點一下即刻生效、免登出）；無桌面或加 `-y` 時改從 [GNOME Extensions](https://extensions.gnome.org/extension/1460/vitals/) 下載對應版本 zip 安裝。
+裝 `gir1.2-gtop-2.0`、`lm-sensors`、`gnome-shell-extension-manager` 與 [Vitals](https://github.com/corecoding/Vitals)（`Vitals@CoreCoding.com`）。桌面走 GNOME 原生確認視窗，免登出即生效；無桌面或 `-y` 改抓 [GNOME Extensions](https://extensions.gnome.org/extension/1460/vitals/) zip 安裝。
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/install_vitals.sh | bash
 ```
 
-- **純 CLI 安裝（無桌面／加 `-y`）**：Wayland 首次安裝需登出再登入（X11 可按 `Alt+F2` → 輸入 `r` → `Enter`），再執行 `gnome-extensions enable Vitals@CoreCoding.com`。
-- **偵測硬體感測器（選用）**：若未顯示溫度或風扇轉速，可執行 `sudo sensors-detect --auto`。
+- **純 CLI（無桌面／`-y`）**：Wayland 首次需重登（X11 按 `Alt+F2`、`r`、`Enter`），再跑 `gnome-extensions enable Vitals@CoreCoding.com`。
+- **缺溫度／風扇（選用）**：跑 `sudo sensors-detect --auto`。
 
-**移除 Vitals**（移除擴充套件，並互動確認是否重設 dconf 設定與移除相依套件；加 `-y` 可免互動）：
+**移除**（互動確認清 dconf 與相依套件；`-y` 免互動）：
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/HowardWhile/env-scripts/refs/heads/develop/install_vitals.sh | bash -s -- --uninstall
 ```
+
+![image-20261231152932667](./pic/README/image-20261231152932667.png)
+
+
 
 ---
 
